@@ -1,0 +1,43 @@
+# ===================================
+# DOCKERFILE SIMPLE POUR NET-CHECK DASHBOARD
+# ===================================
+
+# Étape 1: Choisir une image de base
+# Python 3.9 avec système d'exploitation léger (Alpine Linux)
+FROM python:3.9-alpine
+
+# Étape 2: Définir le répertoire de travail
+# Tous les fichiers seront copiés dans /app
+WORKDIR /app
+
+# Étape 3: Installer les dépendances système
+# Alpine Linux utilise 'apk' au lieu de 'apt'
+RUN apk add --no-cache gcc musl-dev
+
+# Étape 4: Copier le fichier requirements.txt
+# On copie d'abord requirements.txt pour optimiser le cache
+COPY requirements.txt .
+
+# Étape 5: Installer les dépendances Python
+# pip install lit requirements.txt et installe les paquets
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Étape 6: Copier tous les fichiers du projet
+# Copie tout le contenu de votre dossier dans /app
+COPY . .
+
+# Étape 7: Créer un dossier pour la base de données
+# SQLite a besoin d'un endroit pour stocker le fichier .db
+RUN mkdir -p /app/data
+
+# Étape 8: Exposer le port
+# Flask utilise le port 5000 par défaut
+EXPOSE 5000
+
+# Étape 9: Définir la commande de démarrage
+# Quand le conteneur démarre, il exécute cette commande
+CMD ["python", "run_perfect.py"]
+
+# ===================================
+# FIN DU DOCKERFILE
+# ===================================

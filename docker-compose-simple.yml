@@ -1,0 +1,43 @@
+# ===================================
+# DOCKER-COMPOSE SIMPLE POUR NET-CHECK DASHBOARD
+# ===================================
+
+version: '3.8'
+
+services:
+  # Service principal : votre application Flask
+  netcheck:
+    # Nom du conteneur
+    container_name: netcheck-dashboard
+    
+    # Construire l'image à partir du Dockerfile.simple
+    build:
+      context: .
+      dockerfile: Dockerfile.simple
+    
+    # Ports : mapper le port 5000 du conteneur vers le port 5000 de votre machine
+    ports:
+      - "5000:5000"
+    
+    # Volumes : mapper le dossier de données pour persistance
+    volumes:
+      - ./data:/app/data
+    
+    # Variables d'environnement
+    environment:
+      - FLASK_ENV=development
+      - PYTHONUNBUFFERED=1
+    
+    # Redémarrer automatiquement si le conteneur s'arrête
+    restart: unless-stopped
+    
+    # Afficher les logs
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ===================================
+# FIN DU DOCKER-COMPOSE
+# ===================================

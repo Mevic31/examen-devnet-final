@@ -1,0 +1,509 @@
+{% extends "base.html" %}
+
+{% block title %}Ajouter une cible - Net-Check Dashboard{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='style_enhanced.css') }}">
+<style>
+    /* Styles spécifiques pour la page d'ajout */
+    .form-header {
+        text-align: center;
+        margin-bottom: 40px;
+        position: relative;
+    }
+    
+    .form-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 30px;
+        align-items: start;
+    }
+    
+    .form-main {
+        background: white;
+        border-radius: var(--border-radius-md);
+        padding: 30px;
+        box-shadow: var(--shadow-soft);
+    }
+    
+    .form-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    
+    .help-card {
+        background: white;
+        border-radius: var(--border-radius-md);
+        padding: 25px;
+        box-shadow: var(--shadow-soft);
+    }
+    
+    .example-card {
+        background: white;
+        border-radius: var(--border-radius-md);
+        padding: 25px;
+        box-shadow: var(--shadow-soft);
+    }
+    
+    .form-group-enhanced {
+        margin-bottom: 25px;
+        position: relative;
+    }
+    
+    .form-label-enhanced {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .form-control-enhanced,
+    .form-select-enhanced {
+        border-radius: var(--border-radius-sm);
+        border: 2px solid #e9ecef;
+        padding: 12px 15px;
+        transition: all var(--transition-medium);
+        font-size: 1rem;
+        width: 100%;
+    }
+    
+    .form-control-enhanced:focus,
+    .form-select-enhanced:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+        transform: translateY(-1px);
+    }
+    
+    .form-text-enhanced {
+        color: #6c757d;
+        font-size: 0.9rem;
+        margin-top: 8px;
+    }
+    
+    .example-item {
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        padding: 15px;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+        border-radius: var(--border-radius-sm);
+        transition: all var(--transition-medium);
+    }
+    
+    .example-item:hover {
+        background: #e9ecef;
+        transform: translateX(5px);
+    }
+    
+    .example-info {
+        flex-grow: 1;
+    }
+    
+    .example-name {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 4px;
+    }
+    
+    .example-details {
+        font-size: 0.85rem;
+        color: #6c757d;
+    }
+    
+    .example-btn {
+        background: var(--primary-gradient);
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: var(--border-radius-sm);
+        font-size: 0.85rem;
+        font-weight: 600;
+        transition: all var(--transition-medium);
+    }
+    
+    .example-btn:hover {
+        transform: scale(1.05);
+        box-shadow: var(--shadow-soft);
+    }
+    
+    .help-section {
+        margin-bottom: 20px;
+    }
+    
+    .help-title {
+        font-weight: 600;
+        color: #495057;
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .help-content {
+        color: #6c757d;
+        font-size: 0.9rem;
+        line-height: 1.6;
+    }
+    
+    .help-list {
+        list-style: none;
+        padding: 0;
+        margin: 10px 0;
+    }
+    
+    .help-list li {
+        padding: 5px 0;
+        padding-left: 20px;
+        position: relative;
+    }
+    
+    .help-list li::before {
+        content: '•';
+        position: absolute;
+        left: 0;
+        color: #667eea;
+        font-weight: bold;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 15px;
+        justify-content: between;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid #e9ecef;
+    }
+    
+    .floating-icon {
+        position: absolute;
+        font-size: 3rem;
+        opacity: 0.05;
+        color: #667eea;
+        z-index: 0;
+    }
+    
+    .icon-top-right {
+        top: 20px;
+        right: 20px;
+        transform: rotate(15deg);
+    }
+    
+    .icon-bottom-left {
+        bottom: 20px;
+        left: 20px;
+        transform: rotate(-15deg);
+    }
+    
+    @media (max-width: 768px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .form-actions {
+            flex-direction: column;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Messages Flash -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="container mt-3">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show slide-in-up" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<div class="form-container">
+    <!-- Icônes décoratives -->
+    <i class="fas fa-plus floating-icon icon-top-right"></i>
+    <i class="fas fa-cog floating-icon icon-bottom-left"></i>
+    
+    <!-- En-tête -->
+    <div class="form-header">
+        <h1 class="header-title">
+            <i class="fas fa-plus me-3"></i>Ajouter une Cible
+        </h1>
+        <p class="lead">
+            <i class="fas fa-cogs me-2"></i>
+            Configurez une nouvelle cible de monitoring
+        </p>
+    </div>
+
+    <div class="form-grid">
+        <!-- Formulaire principal -->
+        <div class="form-main">
+            <form method="POST" id="targetForm">
+                <div class="form-group-enhanced">
+                    <label class="form-label-enhanced" for="name">
+                        <i class="fas fa-tag"></i>
+                        Nom de la cible <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" class="form-control-enhanced" id="name" name="name" required
+                           placeholder="Ex: Serveur Web Principal">
+                    <div class="form-text-enhanced">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Un nom descriptif pour identifier facilement cette cible.
+                    </div>
+                </div>
+                
+                <div class="form-group-enhanced">
+                    <label class="form-label-enhanced" for="type">
+                        <i class="fas fa-list"></i>
+                        Type de cible <span class="text-danger">*</span>
+                    </label>
+                    <select class="form-select-enhanced" id="type" name="type" required onchange="updateAddressPlaceholder()">
+                        <option value="">Sélectionnez un type...</option>
+                        <option value="ip">Adresse IP</option>
+                        <option value="url">URL/Site Web</option>
+                    </select>
+                    <div class="form-text-enhanced">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Choisissez le type de monitoring à effectuer.
+                    </div>
+                </div>
+                
+                <div class="form-group-enhanced">
+                    <label class="form-label-enhanced" for="address">
+                        <i class="fas fa-globe"></i>
+                        Adresse <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" class="form-control-enhanced" id="address" name="address" required
+                           placeholder="L'adresse sera affichée ici selon le type sélectionné">
+                    <div class="form-text-enhanced" id="address-help">
+                        <i class="fas fa-info-circle me-1"></i>
+                        <span id="address-help-text">Sélectionnez d'abord un type de cible.</span>
+                    </div>
+                </div>
+                
+                <div class="form-actions">
+                    <a href="/targets" class="btn btn-outline-secondary btn-lg hover-lift">
+                        <i class="fas fa-times me-2"></i>Annuler
+                    </a>
+                    <button type="submit" class="btn btn-primary btn-lg hover-lift">
+                        <i class="fas fa-save me-2"></i>Ajouter la cible
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Barre latérale -->
+        <div class="form-sidebar">
+            <!-- Aide -->
+            <div class="help-card">
+                <div class="help-section">
+                    <h6 class="help-title">
+                        <i class="fas fa-question-circle"></i>
+                        Types de monitoring
+                    </h6>
+                    <div class="help-content">
+                        <p>Choisissez le type de test approprié pour votre cible.</p>
+                    </div>
+                </div>
+                
+                <div class="help-section">
+                    <h6 class="help-title">
+                        <i class="fas fa-server text-primary"></i>
+                        Adresse IP
+                    </h6>
+                    <div class="help-content">
+                        <p>Effectue un test PING pour vérifier la connectivité réseau.</p>
+                        <ul class="help-list">
+                            <li>Exemple: 8.8.8.8</li>
+                            <li>Exemple: 192.168.1.1</li>
+                            <li>Test: Connectivité réseau</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="help-section">
+                    <h6 class="help-title">
+                        <i class="fas fa-globe text-info"></i>
+                        URL/Site Web
+                    </h6>
+                    <div class="help-content">
+                        <p>Effectue une requête HTTP pour vérifier la disponibilité du service.</p>
+                        <ul class="help-list">
+                            <li>Exemple: google.com</li>
+                            <li>Exemple: https://api.example.com</li>
+                            <li>Test: Disponibilité service web</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Exemples -->
+            <div class="example-card">
+                <h6 class="help-title">
+                    <i class="fas fa-lightbulb"></i>
+                    Exemples courants
+                </h6>
+                
+                <div class="example-item">
+                    <div class="example-info">
+                        <div class="example-name">Google DNS</div>
+                        <div class="example-details">8.8.8.8 (IP)</div>
+                    </div>
+                    <button class="example-btn" onclick="fillExample('Google DNS', '8.8.8.8', 'ip')">
+                        Utiliser
+                    </button>
+                </div>
+                
+                <div class="example-item">
+                    <div class="example-info">
+                        <div class="example-name">Cloudflare DNS</div>
+                        <div class="example-details">1.1.1.1 (IP)</div>
+                    </div>
+                    <button class="example-btn" onclick="fillExample('Cloudflare DNS', '1.1.1.1', 'ip')">
+                        Utiliser
+                    </button>
+                </div>
+                
+                <div class="example-item">
+                    <div class="example-info">
+                        <div class="example-name">GitHub</div>
+                        <div class="example-details">github.com (URL)</div>
+                    </div>
+                    <button class="example-btn" onclick="fillExample('GitHub', 'github.com', 'url')">
+                        Utiliser
+                    </button>
+                </div>
+                
+                <div class="example-item">
+                    <div class="example-info">
+                        <div class="example-name">Stack Overflow</div>
+                        <div class="example-details">stackoverflow.com (URL)</div>
+                    </div>
+                    <button class="example-btn" onclick="fillExample('Stack Overflow', 'stackoverflow.com', 'url')">
+                        Utiliser
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="text-center mt-4">
+        <a href="/targets" class="btn btn-outline-light btn-lg me-3 hover-lift">
+            <i class="fas fa-arrow-left me-2"></i>Retour aux cibles
+        </a>
+        <a href="/" class="btn btn-light btn-lg hover-lift">
+            <i class="fas fa-home me-2"></i>Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateAddressPlaceholder() {
+    const type = document.getElementById('type').value;
+    const addressInput = document.getElementById('address');
+    const addressHelpText = document.getElementById('address-help-text');
+    
+    if (type === 'ip') {
+        addressInput.placeholder = 'Ex: 8.8.8.8 ou 192.168.1.1';
+        addressHelpText.textContent = 'Entrez une adresse IPv4 valide.';
+    } else if (type === 'url') {
+        addressInput.placeholder = 'Ex: google.com ou https://example.com';
+        addressHelpText.textContent = 'Entrez un nom de domaine ou une URL complète.';
+    } else {
+        addressInput.placeholder = "L'adresse sera affichée ici selon le type sélectionné";
+        addressHelpText.textContent = 'Sélectionnez d\'abord un type de cible.';
+    }
+}
+
+function fillExample(name, address, type) {
+    document.getElementById('name').value = name;
+    document.getElementById('address').value = address;
+    document.getElementById('type').value = type;
+    updateAddressPlaceholder();
+    
+    // Animation de confirmation
+    const form = document.getElementById('targetForm');
+    form.style.transform = 'scale(0.98)';
+    setTimeout(() => {
+        form.style.transform = 'scale(1)';
+    }, 200);
+}
+
+// Validation du formulaire
+document.getElementById('targetForm').addEventListener('submit', function(e) {
+    const name = document.getElementById('name').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const type = document.getElementById('type').value;
+    
+    if (!name || !address || !type) {
+        e.preventDefault();
+        alert('Veuillez remplir tous les champs obligatoires.');
+        return false;
+    }
+    
+    // Animation de soumission
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Ajout en cours...';
+    
+    // Réactiver après 2 secondes (au cas où)
+    setTimeout(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalText;
+    }, 2000);
+});
+
+// Animation au chargement
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialiser
+    updateAddressPlaceholder();
+    
+    // Ajouter les animations aux cartes
+    const cards = document.querySelectorAll('.form-main, .help-card, .example-card');
+    cards.forEach((card, index) => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(30px)';
+        
+        setTimeout(() => {
+            card.style.transition = 'all 0.6s ease';
+            card.style.opacity = '1';
+            card.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+    
+    // Ajouter l'effet de brillance aux boutons
+    const buttons = document.querySelectorAll('.btn');
+    buttons.forEach(btn => {
+        btn.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateY(-2px) scale(1.05)';
+        });
+        
+        btn.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateY(0) scale(1)';
+        });
+    });
+    
+    // Validation en temps réel
+    const inputs = document.querySelectorAll('.form-control-enhanced, .form-select-enhanced');
+    inputs.forEach(input => {
+        input.addEventListener('blur', function() {
+            if (this.value.trim()) {
+                this.style.borderColor = '#28a745';
+            } else {
+                this.style.borderColor = '#e9ecef';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

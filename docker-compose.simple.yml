@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  # Base de données PostgreSQL
+  db:
+    image: postgres:15-alpine
+    container_name: netcheck-db-simple
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: netcheck_db
+      POSTGRES_USER: netcheck
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U netcheck -d netcheck_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Application Flask
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: netcheck-web-simple
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://netcheck:password@db:5432/netcheck_db
+      FLASK_ENV: production
+      SECRET_KEY: simple-secret-key
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres-data:

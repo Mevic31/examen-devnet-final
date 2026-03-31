@@ -1,0 +1,228 @@
+# GitHub Actions Workflow pour Net-Check Dashboard
+# CI/CD Pipeline avec build, test et déploiement Docker
+
+name: Net-Check Dashboard CI/CD
+
+on:
+  # Déclencher sur push vers les branches principales
+  push:
+    branches: [ main, develop ]
+  # Déclencher sur pull request
+  pull_request:
+    branches: [ main ]
+  # Déclencher manuellement
+  workflow_dispatch:
+
+# Variables d'environnement globales
+env:
+  REGISTRY: docker.io
+  IMAGE_NAME: netcheck-dashboard
+
+jobs:
+  # Job de test et validation
+  test:
+    name: Tests et Validation
+    runs-on: ubuntu-latest
+    
+    services:
+      # Service PostgreSQL pour les tests
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: testpassword
+          POSTGRES_USER: testuser
+          POSTGRES_DB: testdb
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    
+    steps:
+    - name: Checkout du code
+      uses: actions/checkout@v4
+    
+    - name: Configuration de Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+        cache: 'pip'
+    
+    - name: Installation des dépendances
+      run: |
+        pip install -r requirements.txt
+        pip install pytest pytest-cov flake8 black
+    
+    - name: Validation du code avec Flake8
+      run: |
+        flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+        flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+    
+    - name: Formatage du code avec Black
+      run: |
+        black --check .
+    
+    - name: Tests unitaires
+      env:
+        DATABASE_URL: postgresql://testuser:testpassword@localhost:5432/testdb
+        SECRET_KEY: test-secret-key
+        FLASK_ENV: testing
+      run: |
+        python -m pytest tests/ -v --cov=app --cov-report=xml
+    
+    - name: Upload des résultats de couverture
+      uses: codecov/codecov-action@v3
+      with:
+        file: ./coverage.xml
+        flags: unittests
+        name: codecov-umbrella
+
+  # Job de build Docker
+  build:
+    name: Build Docker Image
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    
+    outputs:
+      image-digest: ${{ steps.build.outputs.digest }}
+      image-tag: ${{ steps.meta.outputs.tags }}
+    
+    steps:
+    - name: Checkout du code
+      uses: actions/checkout@v4
+    
+    - name: Configuration de Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    
+    - name: Connexion à Docker Hub
+      if: github.event_name != 'pull_request'
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_PASSWORD }}
+    
+    - name: Extraction des métadonnées
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=sha,prefix={{branch}}-
+          type=raw,value=latest,enable={{is_default_branch}}
+    
+    - name: Build et push de l'image
+      id: build
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ./Dockerfile
+        push: ${{ github.event_name != 'pull_request' }}
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        platforms: linux/amd64,linux/arm64
+    
+    - name: Génération du SBOM
+      uses: anchore/sbom-action@v0
+      with:
+        image: ${{ steps.meta.outputs.tags }}
+        format: spdx-json
+        output-file: sbom.spdx.json
+    
+    - name: Upload du SBOM
+      uses: actions/upload-artifact@v3
+      with:
+        name: sbom
+        path: sbom.spdx.json
+
+  # Job de sécurité
+  security:
+    name: Analyse de Sécurité
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout du code
+      uses: actions/checkout@v4
+    
+    - name: Analyse Trivy
+      uses: aquasecurity/trivy-action@master
+      with:
+        image-ref: ${{ needs.build.outputs.image-tag }}
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+    
+    - name: Upload des résultats Trivy à GitHub Security
+      uses: github/codeql-action/upload-sarif@v2
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+  # Job de déploiement (staging)
+  deploy-staging:
+    name: Déploiement Staging
+    runs-on: ubuntu-latest
+    needs: [test, build]
+    if: github.ref == 'refs/heads/develop'
+    environment: staging
+    
+    steps:
+    - name: Checkout du code
+      uses: actions/checkout@v4
+    
+    - name: Déploiement sur l'environnement de staging
+      run: |
+        echo "Déploiement sur staging..."
+        echo "Image: ${{ needs.build.outputs.image-tag }}"
+        # Ajouter ici les commandes de déploiement
+    
+    - name: Tests de smoke
+      run: |
+        echo "Tests de smoke sur staging..."
+        # Ajouter ici les tests de validation du déploiement
+
+  # Job de déploiement (production)
+  deploy-production:
+    name: Déploiement Production
+    runs-on: ubuntu-latest
+    needs: [test, build, security]
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    
+    steps:
+    - name: Checkout du code
+      uses: actions/checkout@v4
+    
+    - name: Déploiement sur l'environnement de production
+      run: |
+        echo "Déploiement sur production..."
+        echo "Image: ${{ needs.build.outputs.image-tag }}"
+        # Ajouter ici les commandes de déploiement
+    
+    - name: Notification de déploiement
+      uses: 8398a7/action-slack@v3
+      with:
+        status: ${{ job.status }}
+        channel: '#deployments'
+        webhook_url: ${{ secrets.SLACK_WEBHOOK }}
+      if: always()
+
+  # Job de nettoyage
+  cleanup:
+    name: Nettoyage
+    runs-on: ubuntu-latest
+    needs: [deploy-staging, deploy-production]
+    if: always()
+    
+    steps:
+    - name: Nettoyage des ressources
+      run: |
+        echo "Nettoyage des ressources temporaires..."
+        # Ajouter ici les commandes de nettoyage

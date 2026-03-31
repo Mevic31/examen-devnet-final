@@ -1,0 +1,75 @@
+# Docker Compose pour le développement
+# Version simplifiée avec hot-reload et debugging
+
+version: '3.8'
+
+networks:
+  netcheck-dev:
+    driver: bridge
+
+volumes:
+  postgres-dev-data:
+
+services:
+  # PostgreSQL pour le développement
+  db-dev:
+    image: postgres:15-alpine
+    container_name: netcheck-db-dev
+    restart: unless-stopped
+    
+    networks:
+      netcheck-dev:
+    
+    environment:
+      POSTGRES_DB: netcheck_db
+      POSTGRES_USER: netcheck
+      POSTGRES_PASSWORD: password
+    
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+      - ./config/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    
+    ports:
+      - "5432:5432"
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U netcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Flask en mode développement avec hot-reload
+  web-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: netcheck-web-dev
+    restart: unless-stopped
+    
+    networks:
+      netcheck-dev:
+    
+    environment:
+      FLASK_ENV: development
+      FLASK_DEBUG: 1
+      DATABASE_URL: postgresql://netcheck:password@db-dev:5432/netcheck_db
+      DB_HOST: db-dev
+      DB_PORT: 5432
+      DB_NAME: netcheck_db
+      DB_USER: netcheck
+      DB_PASSWORD: password
+      SECRET_KEY: dev-secret-key
+    
+    ports:
+      - "5000:5000"
+    
+    volumes:
+      - .:/app  # Hot-reload
+      - /app/venv  # Exclure le venv du volume
+    
+    depends_on:
+      db-dev:
+        condition: service_healthy
+    
+    # Commande de développement
+    command: python run.py

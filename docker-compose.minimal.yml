@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  # Application Flask seule (sans base de données)
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: netcheck-web-minimal
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: sqlite:///app.db
+      FLASK_ENV: production
+      SECRET_KEY: minimal-secret-key
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./app.db:/app/app.db

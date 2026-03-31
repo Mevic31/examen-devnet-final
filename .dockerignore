@@ -1,0 +1,67 @@
+# Fichiers à exclure du build Docker
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Documentation
+README.md
+*.md
+docs/
+
+# Tests et développement
+tests/
+pytest.ini
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Environnement virtuel
+venv/
+env/
+.venv/
+
+# Variables d'environnement (garder les .env nécessaires)
+.env.local
+.env.development
+.env.test
+
+# IDE et éditeurs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Cache Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Docker (éviter la récursion)
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# CI/CD
+.github/
+
+# Fichiers temporaires
+*.tmp
+*.temp
+.cache/
+
+# Configuration locale non nécessaire
+config/nginx.conf
+config/ssl/

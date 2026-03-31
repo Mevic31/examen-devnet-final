@@ -1,0 +1,58 @@
+# ===================================
+# DOCKERIGNORE - FICHIERS À IGNORER
+# ===================================
+
+# Fichiers Python inutiles dans le conteneur
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Fichiers de développement
+.git
+.gitignore
+README.md
+Dockerfile*
+dockerignore.txt
+.dockerignore
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Base de données locale (sera créée dans le conteneur)
+*.db
+netcheck_*.db
+
+# Documentation
+docs/
+*.md
+
+# Tests
+tests/
+test_*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Fichiers temporaires
+tmp/
+temp/
+*.tmp
+
+# ===================================
+# FIN DU DOCKERIGNORE
+# ===================================

@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Ajouter une cible - Net-Check Dashboard{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="fas fa-plus"></i> Ajouter une Cible</h1>
+                <p class="text-muted">Configurez une nouvelle cible de monitoring</p>
+            </div>
+            <a href="{{ url_for('targets') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-arrow-left"></i> Retour
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-cog"></i> Configuration</h5>
+            </div>
+            
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Nom de la cible *</label>
+                        <input type="text" class="form-control" id="name" name="name" required
+                               placeholder="Ex: Serveur Web Principal">
+                        <div class="form-text">Un nom descriptif pour identifier facilement cette cible.</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="type" class="form-label">Type de cible *</label>
+                        <select class="form-select" id="type" name="type" required onchange="updateAddressPlaceholder()">
+                            <option value="">Sélectionnez un type...</option>
+                            <option value="ip">Adresse IP</option>
+                            <option value="url">URL/Site Web</option>
+                        </select>
+                        <div class="form-text">Choisissez le type de monitoring à effectuer.</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="address" class="form-label">Adresse *</label>
+                        <input type="text" class="form-control" id="address" name="address" required
+                               placeholder="L'adresse sera affichée ici selon le type sélectionné">
+                        <div class="form-text">
+                            <span id="address-help">Sélectionnez d'abord un type de cible.</span>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('targets') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i> Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Ajouter la cible
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Aide -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-question-circle"></i> Aide</h6>
+            </div>
+            <div class="card-body">
+                <h6>Types de monitoring:</h6>
+                
+                <div class="mb-3">
+                    <strong><i class="fas fa-server text-primary"></i> Adresse IP</strong>
+                    <p class="small text-muted mb-2">
+                        Effectue un test PING pour vérifier la latence et la disponibilité réseau.
+                    </p>
+                    <ul class="small text-muted">
+                        <li>Exemple: 8.8.8.8</li>
+                        <li>Exemple: 192.168.1.1</li>
+                        <li>Test: Connectivité réseau</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-3">
+                    <strong><i class="fas fa-globe text-info"></i> URL/Site Web</strong>
+                    <p class="small text-muted mb-2">
+                        Effectue une requête HTTP pour vérifier la disponibilité du service web.
+                    </p>
+                    <ul class="small text-muted">
+                        <li>Exemple: google.com</li>
+                        <li>Exemple: https://api.example.com</li>
+                        <li>Test: Disponibilité service web</li>
+                    </ul>
+                </div>
+                
+                <div class="alert alert-info">
+                    <small>
+                        <i class="fas fa-info-circle"></i>
+                        Les tests sont effectués automatiquement à intervalles réguliers 
+                        et peuvent être lancés manuellement depuis le dashboard.
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Exemples -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-lightbulb"></i> Exemples courants</h6>
+            </div>
+            <div class="card-body">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Google DNS</strong><br>
+                            <small class="text-muted">8.8.8.8 (IP)</small>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="fillExample('Google DNS', '8.8.8.8', 'ip')">
+                            Utiliser
+                        </button>
+                    </div>
+                    
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Cloudflare DNS</strong><br>
+                            <small class="text-muted">1.1.1.1 (IP)</small>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="fillExample('Cloudflare DNS', '1.1.1.1', 'ip')">
+                            Utiliser
+                        </button>
+                    </div>
+                    
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>GitHub</strong><br>
+                            <small class="text-muted">github.com (URL)</small>
+                        </div>
+                        <button class="btn btn-sm btn-outline-primary" onclick="fillExample('GitHub', 'github.com', 'url')">
+                            Utiliser
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateAddressPlaceholder() {
+    const type = document.getElementById('type').value;
+    const addressInput = document.getElementById('address');
+    const addressHelp = document.getElementById('address-help');
+    
+    if (type === 'ip') {
+        addressInput.placeholder = 'Ex: 8.8.8.8 ou 192.168.1.1';
+        addressHelp.textContent = 'Entrez une adresse IPv4 valide.';
+    } else if (type === 'url') {
+        addressInput.placeholder = 'Ex: google.com ou https://example.com';
+        addressHelp.textContent = 'Entrez un nom de domaine ou une URL complète.';
+    } else {
+        addressInput.placeholder = 'L\'adresse sera affichée ici selon le type sélectionné';
+        addressHelp.textContent = 'Sélectionnez d\'abord un type de cible.';
+    }
+}
+
+function fillExample(name, address, type) {
+    document.getElementById('name').value = name;
+    document.getElementById('address').value = address;
+    document.getElementById('type').value = type;
+    updateAddressPlaceholder();
+}
+
+// Initialiser
+document.addEventListener('DOMContentLoaded', function() {
+    updateAddressPlaceholder();
+});
+</script>
+{% endblock %}

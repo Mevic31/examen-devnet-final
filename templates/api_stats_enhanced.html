@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Stats - Net-Check Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --success-gradient: linear-gradient(135deg, #00b09b 0%, #96c93d 100%);
+            --warning-gradient: linear-gradient(135deg, #f2994a 0%, #f2c94c 100%);
+            --danger-gradient: linear-gradient(135deg, #eb5757 0%, #f2994a 100%);
+            --glass-white: rgba(255, 255, 255, 0.95);
+            --shadow-soft: 0 10px 30px rgba(0,0,0,0.1);
+            --shadow-medium: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        
+        body {
+            background: var(--primary-gradient);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #2c3e50;
+        }
+        
+        .api-container {
+            background: var(--glass-white);
+            border-radius: 20px;
+            box-shadow: var(--shadow-medium);
+            backdrop-filter: blur(20px);
+            margin: 30px auto;
+            max-width: 900px;
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .api-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--primary-gradient);
+            border-radius: 20px 20px 0 0;
+        }
+        
+        .header-title {
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: bold;
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: var(--shadow-soft);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary-gradient);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-medium);
+        }
+        
+        .stat-card:hover::before {
+            transform: scaleX(1);
+        }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+        
+        .json-display {
+            background: #2d3748;
+            color: #e2e8f0;
+            border-radius: 15px;
+            padding: 25px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            box-shadow: var(--shadow-soft);
+            position: relative;
+            overflow: auto;
+            max-height: 400px;
+        }
+        
+        .json-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #4a5568;
+        }
+        
+        .json-title {
+            color: #68d391;
+            font-weight: bold;
+        }
+        
+        .json-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-copy {
+            background: var(--primary-gradient);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-copy:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-soft);
+        }
+        
+        .btn-refresh {
+            background: var(--success-gradient);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-refresh:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-soft);
+        }
+        
+        .json-key {
+            color: #f687b3;
+        }
+        
+        .json-string {
+            color: #9ae6b4;
+        }
+        
+        .json-number {
+            color: #63b3ed;
+        }
+        
+        .json-boolean {
+            color: #fbb6ce;
+        }
+        
+        .status-online {
+            color: #68d391;
+        }
+        
+        .status-offline {
+            color: #fc8181;
+        }
+        
+        .status-error {
+            color: #f6ad55;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+        }
+        
+        .spinner {
+            font-size: 2rem;
+            color: #667eea;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .floating-icon {
+            position: absolute;
+            font-size: 3rem;
+            opacity: 0.05;
+            color: #667eea;
+            z-index: 0;
+        }
+        
+        .icon-top-right {
+            top: 20px;
+            right: 20px;
+            transform: rotate(15deg);
+        }
+        
+        .icon-bottom-left {
+            bottom: 20px;
+            left: 20px;
+            transform: rotate(-15deg);
+        }
+    </style>
+</head>
+<body>
+    <div class="api-container">
+        <i class="fas fa-code floating-icon icon-top-right"></i>
+        <i class="fas fa-chart-bar floating-icon icon-bottom-left"></i>
+        
+        <h1 class="header-title">
+            <i class="fas fa-chart-bar me-3"></i>API Statistics
+        </h1>
+        
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalTargets">-</div>
+                <div class="stat-label">
+                    <i class="fas fa-bullseye me-2"></i>Total des cibles
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-number" id="activeTargets">-</div>
+                <div class="stat-label">
+                    <i class="fas fa-play-circle me-2"></i>Cibles actives
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-number" id="recentChecks">-</div>
+                <div class="stat-label">
+                    <i class="fas fa-clock me-2"></i>Checks récents
+                </div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-number" id="globalUptime">-</div>
+                <div class="stat-label">
+                    <i class="fas fa-chart-pie me-2"></i>Disponibilité
+                </div>
+            </div>
+        </div>
+        
+        <div class="json-display">
+            <div class="json-header">
+                <div class="json-title">
+                    <i class="fas fa-code me-2"></i>API Response
+                </div>
+                <div class="json-actions">
+                    <button class="btn-copy" onclick="copyJson()">
+                        <i class="fas fa-copy me-1"></i>Copier
+                    </button>
+                    <button class="btn-refresh" onclick="refreshStats()">
+                        <i class="fas fa-sync me-1"></i>Rafraîchir
+                    </button>
+                </div>
+            </div>
+            <div id="jsonContent">
+                <div class="loading">
+                    <i class="fas fa-spinner spinner"></i>
+                    <p class="mt-3">Chargement des statistiques...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4">
+            <a href="/" class="btn btn-primary btn-lg me-3" style="background: var(--primary-gradient); border: none;">
+                <i class="fas fa-home me-2"></i>Dashboard
+            </a>
+            <a href="/targets" class="btn btn-outline-light btn-lg">
+                <i class="fas fa-list me-2"></i>Cibles
+            </a>
+        </div>
+    </div>
+
+    <script>
+        let currentData = null;
+        
+        function formatJSON(data) {
+            return JSON.stringify(data, null, 2)
+                .replace(/"([^"]+)":/g, '<span class="json-key">"$1"</span>:')
+                .replace(/: "([^"]+)"/g, ': <span class="json-string">"$1"</span>')
+                .replace(/: (\d+)/g, ': <span class="json-number">$1</span>')
+                .replace(/: (true|false)/g, ': <span class="json-boolean">$1</span>');
+        }
+        
+        function refreshStats() {
+            const jsonContent = document.getElementById('jsonContent');
+            jsonContent.innerHTML = `
+                <div class="loading">
+                    <i class="fas fa-spinner spinner"></i>
+                    <p class="mt-3">Chargement des statistiques...</p>
+                </div>
+            `;
+            
+            fetch('/api-stats-raw')
+                .then(response => response.json())
+                .then(data => {
+                    currentData = data;
+                    updateStats(data);
+                    displayJSON(data);
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    jsonContent.innerHTML = `
+                        <div class="text-center text-danger">
+                            <i class="fas fa-exclamation-triangle fa-2x mb-3"></i>
+                            <p>Erreur lors du chargement des statistiques</p>
+                        </div>
+                    `;
+                });
+        }
+        
+        function updateStats(data) {
+            document.getElementById('totalTargets').textContent = data.total_targets || 0;
+            document.getElementById('activeTargets').textContent = data.active_targets || 0;
+            document.getElementById('recentChecks').textContent = data.recent_checks || 0;
+            document.getElementById('globalUptime').textContent = (data.global_uptime || 0) + '%';
+            
+            // Animation des nombres
+            const statNumbers = document.querySelectorAll('.stat-number');
+            statNumbers.forEach(num => {
+                num.style.transform = 'scale(0.8)';
+                num.style.opacity = '0';
+                setTimeout(() => {
+                    num.style.transition = 'all 0.5s ease';
+                    num.style.transform = 'scale(1)';
+                    num.style.opacity = '1';
+                }, 100);
+            });
+        }
+        
+        function displayJSON(data) {
+            const jsonContent = document.getElementById('jsonContent');
+            jsonContent.innerHTML = `<pre>${formatJSON(data)}</pre>`;
+        }
+        
+        function copyJson() {
+            if (currentData) {
+                const jsonText = JSON.stringify(currentData, null, 2);
+                navigator.clipboard.writeText(jsonText).then(() => {
+                    const btn = event.target;
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-check me-1"></i>Copié!';
+                    btn.style.background = 'var(--success-gradient)';
+                    
+                    setTimeout(() => {
+                        btn.innerHTML = originalText;
+                        btn.style.background = 'var(--primary-gradient)';
+                    }, 2000);
+                }).catch(err => {
+                    console.error('Erreur de copie:', err);
+                });
+            }
+        }
+        
+        // Auto-refresh toutes les 30 secondes
+        setInterval(refreshStats, 30000);
+        
+        // Charger au démarrage
+        document.addEventListener('DOMContentLoaded', refreshStats);
+    </script>
+</body>
+</html>

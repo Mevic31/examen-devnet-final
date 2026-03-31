@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Cibles - Net-Check Dashboard{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1><i class="fas fa-bullseye"></i> Gestion des Cibles</h1>
+                <p class="text-muted">Configurez les services et hôtes à surveiller</p>
+            </div>
+            <a href="{{ url_for('add_target') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Ajouter une cible
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Liste des cibles -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Liste des Cibles</h5>
+    </div>
+    
+    <div class="card-body">
+        {% if targets %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Adresse</th>
+                            <th>Type</th>
+                            <th>Statut</th>
+                            <th>Créée le</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for target in targets %}
+                        <tr class="{{ 'table-secondary' if not target.is_active }}">
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-{{ 'server' if target.target_type == 'ip' else 'globe' }} me-2"></i>
+                                    <strong>{{ target.name }}</strong>
+                                </div>
+                            </td>
+                            
+                            <td>
+                                <code>{{ target.address }}</code>
+                            </td>
+                            
+                            <td>
+                                <span class="badge bg-{{ 'primary' if target.target_type == 'ip' else 'info' }}">
+                                    {{ target.target_type.upper() }}
+                                </span>
+                            </td>
+                            
+                            <td>
+                                {% if target.is_active %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check"></i> Actif
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-pause"></i> Inactif
+                                    </span>
+                                {% endif %}
+                            </td>
+                            
+                            <td>
+                                <small class="text-muted">
+                                    {{ target.created_at.strftime('%d/%m/%Y %H:%M') }}
+                                </small>
+                            </td>
+                            
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{{ url_for('toggle_target', target_id=target.id) }}" 
+                                       class="btn btn-sm btn-outline-{{ 'warning' if target.is_active else 'success' }}"
+                                       title="{{ 'Désactiver' if target.is_active else 'Activer' }}">
+                                        <i class="fas fa-{{ 'pause' if target.is_active else 'play' }}"></i>
+                                    </a>
+                                    
+                                    <a href="{{ url_for('delete_target', target_id=target.id) }}" 
+                                       class="btn btn-sm btn-outline-danger"
+                                       onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette cible ?')"
+                                       title="Supprimer">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <h5>Aucune cible configurée</h5>
+                <p class="text-muted">Commencez par ajouter des cibles de monitoring.</p>
+                <a href="{{ url_for('add_target') }}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Ajouter une cible
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Statistiques -->
+{% if targets %}
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h4>{{ targets|length }}</h4>
+                <p class="text-muted">Total des cibles</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h4>{{ targets|selectattr('is_active', 'equalto', true)|list|length }}</h4>
+                <p class="text-muted">Cibles actives</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h4>{{ targets|selectattr('target_type', 'equalto', 'ip')|list|length }}</h4>
+                <p class="text-muted">Adresses IP</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

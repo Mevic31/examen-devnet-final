@@ -1,0 +1,19 @@
+version: '3.8'
+
+services:
+  # Application Flask avec démarrage direct
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: netcheck-web-direct
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: sqlite:///app.db
+      FLASK_ENV: production
+      SECRET_KEY: direct-secret-key
+    ports:
+      - "5000:5000"
+    command: python run.py
+    volumes:
+      - ./app.db:/app/app.db

@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Net-Check Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    body {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .dashboard-container {
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 20px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        backdrop-filter: blur(10px);
+        margin: 30px auto;
+        max-width: 1200px;
+        padding: 40px;
+    }
+    .stat-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px;
+        padding: 30px;
+        text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        transition: transform 0.3s ease;
+        margin-bottom: 20px;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+    }
+    .stat-number {
+        font-size: 3rem;
+        font-weight: bold;
+        margin: 10px 0;
+    }
+    .header-title {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        font-weight: bold;
+        font-size: 2.5rem;
+    }
+    .target-card {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    .target-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Messages Flash -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="container mt-3">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<div class="dashboard-container">
+    <div class="text-center mb-5">
+        <h1 class="header-title">
+            <i class="fas fa-chart-line"></i> Net-Check Dashboard
+        </h1>
+        <p class="lead text-muted">Monitoring réseau professionnel en temps réel</p>
+    </div>
+
+    <!-- Cartes de statistiques -->
+    <div class="row mb-5">
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <i class="fas fa-bullseye fa-2x mb-3"></i>
+                <div class="stat-number">{{ stats.total_targets }}</div>
+                <div>Total des cibles</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <i class="fas fa-play-circle fa-2x mb-3"></i>
+                <div class="stat-number">{{ stats.active_targets }}</div>
+                <div>Cibles actives</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <i class="fas fa-check-circle fa-2x mb-3"></i>
+                <div class="stat-number">{{ stats.recent_checks }}</div>
+                <div>Checks récents</div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="stat-card">
+                <i class="fas fa-chart-pie fa-2x mb-3"></i>
+                <div class="stat-number">{{ stats.global_uptime }}%</div>
+                <div>Disponibilité</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des cibles -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-list"></i> Cibles configurées</h5>
+                </div>
+                <div class="card-body">
+                    {% if targets %}
+                        <div class="row">
+                            {% for target in targets %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="target-card">
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <h6 class="mb-1">
+                                                    {% if target.is_active %}
+                                                        <i class="fas fa-circle text-success me-2"></i>
+                                                    {% else %}
+                                                        <i class="fas fa-circle text-secondary me-2"></i>
+                                                    {% endif %}
+                                                    {{ target.name }}
+                                                </h6>
+                                                <p class="mb-1">
+                                                    <small class="text-muted">{{ target.address }}</small>
+                                                </p>
+                                                <span class="badge bg-{{ 'primary' if target.target_type == 'ip' else 'info' }}">
+                                                    {{ target.target_type.upper() }}
+                                                </span>
+                                            </div>
+                                            <div class="btn-group" role="group">
+                                                <a href="/check/{{ target.id }}" class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-sync"></i> Tester
+                                                </a>
+                                                <a href="/toggle/{{ target.id }}" class="btn btn-sm btn-outline-{{ 'warning' if target.is_active else 'success' }}">
+                                                    <i class="fas fa-{{ 'pause' if target.is_active else 'play' }}"></i>
+                                                </a>
+                                                <a href="/delete/{{ target.id }}" class="btn btn-sm btn-outline-danger" 
+                                                   onclick="return confirm('Êtes-vous sûr de vouloir supprimer cette cible ?')">
+                                                    <i class="fas fa-trash"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <div class="text-center py-5">
+                                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                                <h5>Aucune cible configurée</h5>
+                                <p class="text-muted">Commencez par ajouter des cibles de monitoring.</p>
+                                <a href="/targets/add" class="btn btn-primary">
+                                    <i class="fas fa-plus"></i> Ajouter une cible
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="text-center mt-5">
+        <a href="/targets" class="btn btn-primary me-2">
+            <i class="fas fa-list"></i> Gérer les cibles
+        </a>
+        <a href="/targets/add" class="btn btn-success me-2">
+            <i class="fas fa-plus"></i> Ajouter une cible
+        </a>
+        <a href="/api-stats" class="btn btn-secondary">
+            <i class="fas fa-chart-bar"></i> API Stats
+        </a>
+    </div>
+
+    <!-- Footer -->
+    <div class="text-center mt-5 text-muted">
+        <small>
+            <i class="fas fa-heart text-danger"></i> 
+            Net-Check Dashboard - Monitoring réseau professionnel
+        </small>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,203 @@
+# Docker Compose pour Net-Check Dashboard
+# Architecture microservices avec réseau Docker dédié
+
+version: '3.8'
+
+# Réseaux personnalisés pour l'isolation et la communication
+networks:
+  netcheck-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+          gateway: 172.20.0.1
+
+volumes:
+  postgres-data:
+    driver: local
+  postgres-backup:
+    driver: local
+  prometheus-data:
+    driver: local
+
+services:
+  # Service PostgreSQL - Base de données
+  db:
+    image: postgres:15-alpine
+    container_name: netcheck-db
+    restart: unless-stopped
+    
+    # Configuration réseau
+    networks:
+      netcheck-network:
+        ipv4_address: 172.20.0.10
+    
+    # Variables d'environnement
+    environment:
+      POSTGRES_DB: netcheck_db
+      POSTGRES_USER: netcheck
+      POSTGRES_PASSWORD: password
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
+      PGDATA: /var/lib/postgresql/data/pgdata
+    
+    # Volumes pour la persistance des données
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - postgres-backup:/backups
+      - ./config/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    
+    # Ports (exposé uniquement pour le développement)
+    ports:
+      - "5432:5432"
+    
+    # Configuration de santé
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U netcheck -d netcheck_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Labels pour l'organisation
+    labels:
+      - "project=netcheck-dashboard"
+      - "service=database"
+      - "environment=production"
+
+  # Service Flask - Application web
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: netcheck-web
+    restart: unless-stopped
+    
+    # Configuration réseau
+    networks:
+      netcheck-network:
+        ipv4_address: 172.20.0.20
+    
+    # Variables d'environnement
+    environment:
+      FLASK_ENV: production
+      DATABASE_URL: postgresql://netcheck:password@172.20.0.10:5432/netcheck_db
+      DB_HOST: 172.20.0.10
+      DB_PORT: 5432
+      DB_NAME: netcheck_db
+      DB_USER: netcheck
+      DB_PASSWORD: password
+      SECRET_KEY: ${SECRET_KEY:-votre-cle-secrete-ici}
+      CHECK_INTERVAL: 60
+      TIMEOUT: 5
+    
+    # Ports
+    ports:
+      - "5000:5000"
+    
+    # Dépendances
+    depends_on:
+      db:
+        condition: service_healthy
+    
+    # Configuration de santé
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/stats"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    
+    # Labels pour l'organisation
+    labels:
+      - "project=netcheck-dashboard"
+      - "service=web"
+      - "environment=production"
+    
+    # Ressources limitées
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # Service Nginx - Reverse Proxy (optionnel pour la production)
+  nginx:
+    image: nginx:alpine
+    container_name: netcheck-nginx
+    restart: unless-stopped
+    
+    # Configuration réseau
+    networks:
+      netcheck-network:
+        ipv4_address: 172.20.0.30
+    
+    # Ports
+    ports:
+      - "80:80"
+      - "443:443"
+    
+    # Configuration Nginx
+    volumes:
+      - ./config/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./config/ssl:/etc/nginx/ssl:ro
+    
+    # Dépendances
+    depends_on:
+      - web
+    
+    # Configuration de santé
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    
+    # Labels pour l'organisation
+    labels:
+      - "project=netcheck-dashboard"
+      - "service=proxy"
+      - "environment=production"
+
+  # Service de monitoring additionnel (optionnel)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: netcheck-prometheus
+    restart: unless-stopped
+    
+    # Configuration réseau
+    networks:
+      netcheck-network:
+        ipv4_address: 172.20.0.40
+    
+    # Ports
+    ports:
+      - "9090:9090"
+    
+    # Configuration
+    volumes:
+      - ./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    
+    # Labels
+    labels:
+      - "project=netcheck-dashboard"
+      - "service=monitoring"
+      - "environment=production"
